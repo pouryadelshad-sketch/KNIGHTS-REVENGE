@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dcw3dwhy7ibg5"
+path="res://.godot/imported/Ichigo Hollow Scream Sound Effect - Random Anime Neptune.mp3-a51137d440f707675cc7126665503d87.mp3str"
+
+[deps]
+
+source_file="res://assets/sounds/Ichigo Hollow Scream Sound Effect - Random Anime Neptune.mp3"
+dest_files=["res://.godot/imported/Ichigo Hollow Scream Sound Effect - Random Anime Neptune.mp3-a51137d440f707675cc7126665503d87.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

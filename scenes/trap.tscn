@@ -1,0 +1,84 @@
+[gd_scene format=3 uid="uid://dp7e2yo1thgdy"]
+
+[ext_resource type="Script" uid="uid://8p1sxmy60kj6" path="res://scripts/trap.gd" id="1_62q8x"]
+[ext_resource type="Texture2D" uid="uid://bsfnrswgjf4u5" path="res://assets/sprites/Arrow Trap - Level 1.png" id="1_npg1n"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_62q8x"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(1536, 0, 96, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aucmg"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(1440, 0, 96, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tk2q1"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(1344, 0, 96, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1sb0t"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(1248, 0, 96, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7s8xa"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(1152, 0, 96, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_btw44"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(1056, 0, 96, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jl22o"]
+atlas = ExtResource("1_npg1n")
+region = Rect2(960, 0, 96, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fp550"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_62q8x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aucmg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tk2q1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1sb0t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7s8xa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_btw44")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jl22o")
+}],
+"loop": false,
+"name": &"shoot",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1ywii"]
+size = Vector2(220, 20)
+
+[node name="Trap" type="Node2D" unique_id=57226250 groups=["traps"]]
+z_index = 13
+script = ExtResource("1_62q8x")
+
+[node name="bear" type="AnimatedSprite2D" parent="." unique_id=1401915639]
+sprite_frames = SubResource("SpriteFrames_fp550")
+animation = &"shoot"
+
+[node name="Trigger" type="Area2D" parent="." unique_id=359382708]
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Trigger" unique_id=2009289777]
+position = Vector2(-113, 6)
+shape = SubResource("RectangleShape2D_1ywii")
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=1438070372]
+position = Vector2(-4, 5)
+
+[connection signal="body_entered" from="Trigger" to="." method="_on_trigger_body_entered"]

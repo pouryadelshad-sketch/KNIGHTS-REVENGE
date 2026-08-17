@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://c3ibx40fep657"]
+
+[node name="Camera2D" type="Camera2D" unique_id=136399011]
+zoom = Vector2(3.5, 3.5)
+process_callback = 0
+limit_bottom = 120
+limit_smoothed = true
+position_smoothing_enabled = true

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://omg34pf1linh"
+path="res://.godot/imported/Dark Souls You Defeated_Victory Achieved Sound Effect - Paul Creenis (1).mp3-69047ad5eb166be65afa0a52321e5bd3.mp3str"
+
+[deps]
+
+source_file="res://assets/sounds/Dark Souls You Defeated_Victory Achieved Sound Effect - Paul Creenis (1).mp3"
+dest_files=["res://.godot/imported/Dark Souls You Defeated_Victory Achieved Sound Effect - Paul Creenis (1).mp3-69047ad5eb166be65afa0a52321e5bd3.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,69 @@
+[gd_scene format=3 uid="uid://tv5qwdfd1sxj"]
+
+[ext_resource type="Texture2D" uid="uid://c0225sgchqhpx" path="res://assets/sprites/SpriteSheet_TravellersPouch_BigWander(16x16).png" id="1_b4l8v"]
+[ext_resource type="Script" uid="uid://daa77g2d5y6b7" path="res://scripts/wheatbag.gd" id="1_rny3i"]
+[ext_resource type="AudioStream" uid="uid://dedq42lr63kuq" path="res://assets/sounds/freesound_community-item-pickup-37089.mp3" id="3_ypiy6"]
+
+[sub_resource type="Animation" id="Animation_rny3i"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_ypiy6"]
+resource_name = "hover"
+length = 0.76666665
+loop_mode = 2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.73333335),
+"transitions": PackedFloat32Array(1, 2.7320805),
+"update": 0,
+"values": [Vector2(0, -1.645), Vector2(0, -9.05)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_rdk8r"]
+_data = {
+&"RESET": SubResource("Animation_rny3i"),
+&"hover": SubResource("Animation_ypiy6")
+}
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_n4utc"]
+radius = 8.0
+
+[node name="wheatbag" type="Area2D" unique_id=1330086902]
+z_index = 12
+collision_mask = 2
+script = ExtResource("1_rny3i")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1096905186]
+texture = ExtResource("1_b4l8v")
+region_enabled = true
+region_rect = Rect2(3, 49, 10, 15)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Sprite2D" unique_id=1721465817]
+libraries/ = SubResource("AnimationLibrary_rdk8r")
+autoplay = &"hover"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1633815753]
+shape = SubResource("CircleShape2D_n4utc")
+
+[node name="CollectSound" type="AudioStreamPlayer" parent="." unique_id=1613606824]
+stream = ExtResource("3_ypiy6")
+volume_db = 5.0
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

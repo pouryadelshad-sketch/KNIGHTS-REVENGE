@@ -1,0 +1,1606 @@
+
+
+--- LOCATION: res:///scripts/arrow.gd ---
+
+extends Area2D
+var direction = -1
+var speed = 400
+func _process(delta):
+	position.x += speed * delta * direction
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.has_method("take_damage"): body.take_damage()
+	queue_free()
+
+
+--- LOCATION: res:///scripts/bad_shroom.gd ---
+
+extends Node2D
+@onready var shroom_anim_sprite: AnimatedSprite2D = %ShroomAnimSprite
+@onready var colision_kills: CollisionShape2D = %ColisionKills
+
+
+var is_attacking = false
+
+func _ready() -> void:
+	colision_kills.set_deferred("disabled", true)
+	if not shroom_anim_sprite.frame_changed.is_connected(_on_shroom_anim_sprite_animation_changed):
+		shroom_anim_sprite.frame_changed.connect(_on_shroom_anim_sprite_animation_changed)
+	
+
+func _on_trigger_body_entered(body: Node2D) -> void:
+	# 2. Check if the player stepped into the ambush zone
+	if (body.is_in_group("player") or body.name == "player") and not is_attacking:
+		is_attacking = true
+		print("BadShroom triggered! Starting attack animation...")
+		# Play the attack animation
+		shroom_anim_sprite.play("attack")
+		colision_kills.set_deferred("disabled", false) 
+		print("TEST: Killzone forced ON!")
+	
+
+func _on_shroom_anim_sprite_animation_changed() -> void:
+	# Safety check: If the signal fires before nodes are fully ready, skip it
+	if shroom_anim_sprite == null or colision_kills == null:
+		return
+		
+	if shroom_anim_sprite.animation == "attack":
+		var current_frame = shroom_anim_sprite.frame
+		
+		# Slams down on frame 6 -> Activate damage
+		if current_frame == 6:
+			colision_kills.set_deferred("disabled", false)
+			print("Killzone ACTIVE!")
+			
+		# Lift back up on frame 7 -> Deactivate damage
+		elif current_frame == 7:
+			colision_kills.set_deferred("disabled", true)
+			print("Killzone INACTIVE!")
+	
+
+
+func _on_shroom_anim_sprite_animation_finished() -> void:
+	# Loop back to idle once the attack sequence is done
+	if shroom_anim_sprite.animation == "attack":
+		shroom_anim_sprite.play("idle")
+		colision_kills.set_deferred("disabled", true) # Safety double-check
+		is_attacking = false
+
+
+--- LOCATION: res:///scripts/bat.gd ---
+
+extends CharacterBody2D
+
+@export var speed: float = 60.0
+@export var health: int = 2
+@export var chase_range: float = 160.0
+
+var start_position: Vector2
+var player: Node2D = null
+
+func _ready() -> void:
+	start_position = global_position
+	player = get_tree().get_first_node_in_group("player")
+
+func _physics_process(_delta: float) -> void:
+	# 1. THE VISUAL HOVER
+	# This makes the sprite bob up and down without moving the hitbox.
+	$AnimatedSprite2D.position.y = sin(Time.get_ticks_msec() * 0.007) * 5.0
+	
+	if player:
+		var distance = position.distance_to(player.position)
+		
+		# 2. THE CHASE LOGIC
+		if distance < chase_range:
+			var direction = (player.position - position).normalized()
+			velocity = direction * speed
+			
+			# FIXING THE BUTT-FIRST PROBLEM:
+			# If the Bee art faces RIGHT, these settings will keep it facing you.
+			if direction.x > 0:
+				$AnimatedSprite2D.flip_h = false  # Faces Right
+			elif direction.x < 0:
+				$AnimatedSprite2D.flip_h = true   # Faces Left
+		else:
+			# Stop moving if player is out of range
+			velocity = Vector2.ZERO
+
+	# 3. APPLY MOVEMENT (Must be indented inside the function!)
+	move_and_slide()
+
+# 4. THE DAMAGE SYSTEM
+func take_damage(amount: int = 1) -> void:
+	health -= amount
+	print("Enemy hit! HP: ", health)
+	
+	# Visual Feedback: Flash white so the player knows it worked
+	modulate = Color(5, 5, 5) 
+	await get_tree().create_timer(0.1).timeout
+	modulate = Color(1, 1, 1) # Reset to normal
+	
+	if health <= 0:
+		die()
+func die():
+	queue_free()
+
+func reset_enemy():
+	# Move back home and reset any health/state
+	global_position = start_position
+
+
+--- LOCATION: res:///scripts/bee.gd ---
+
+extends CharacterBody2D
+
+@export var speed: float = 60.0
+@export var health: int = 2
+@export var chase_range: float = 160.0
+
+var start_position: Vector2
+var player: Node2D = null
+
+# --- ONLY ONE AUDIO NODE ---
+@onready var buzz_sound: AudioStreamPlayer2D = $BuzzSound
+
+
+func _ready() -> void:
+	start_position = global_position
+	player = get_tree().get_first_node_in_group("player")
+	
+	# THE DISTANCE FIX: Forces the audio to only be heard when close by!
+	buzz_sound.max_distance = 300.0
+	buzz_sound.attenuation = 2.0
+
+func _physics_process(_delta: float) -> void:
+	# 1. THE VISUAL HOVER
+	$AnimatedSprite2D.position.y = sin(Time.get_ticks_msec() * 0.007) * 5.0
+	
+	if player:
+		var distance = position.distance_to(player.position)
+		
+		# 2. THE CHASE LOGIC
+		if distance < chase_range:
+			var direction = (player.position - position).normalized()
+			velocity = direction * speed
+			
+			if direction.x > 0:
+				$AnimatedSprite2D.flip_h = false  # Faces Right
+			elif direction.x < 0:
+				$AnimatedSprite2D.flip_h = true   # Faces Left
+		else:
+			velocity = Vector2.ZERO
+
+	# 3. APPLY MOVEMENT
+	move_and_slide()
+
+# 4. THE DAMAGE SYSTEM
+func take_damage(amount: int = 1) -> void:
+	health -= amount
+	print("Enemy hit! HP: ", health)
+	
+	# Visual Feedback: Flash white
+	modulate = Color(5, 5, 5) 
+	await get_tree().create_timer(0.1).timeout
+	modulate = Color(1, 1, 1) # Reset to normal
+	
+	if health <= 0:
+		die()
+
+func die():
+	print("Bee is gone!")
+	
+	# THE FIX: Instantly silences the buzz sound right before the node vanishes
+	buzz_sound.stop()
+	
+	queue_free()
+
+func reset_enemy():
+	global_position = start_position
+	
+	# Make sure it turns back on if the level resets
+	if not buzz_sound.playing:
+		buzz_sound.play()
+
+
+--- LOCATION: res:///scripts/blue_bee.gd ---
+
+extends CharacterBody2D
+
+@export var speed: float = 60.0
+@export var health: int = 2
+@export var chase_range: float = 160.0
+
+var start_position: Vector2
+var player: Node2D = null
+
+# --- ONLY ONE AUDIO NODE ---
+@onready var audio_stream_player_2d: AudioStreamPlayer2D = $AudioStreamPlayer2D
+
+
+
+func _ready() -> void:
+	start_position = global_position
+	player = get_tree().get_first_node_in_group("player")
+	
+	# THE DISTANCE FIX: Forces the audio to only be heard when close by!
+	audio_stream_player_2d.max_distance = 300.0
+	audio_stream_player_2d.attenuation = 2.0
+
+func _physics_process(_delta: float) -> void:
+	# 1. THE VISUAL HOVER
+	$AnimatedSprite2D.position.y = sin(Time.get_ticks_msec() * 0.007) * 5.0
+	
+	if player:
+		var distance = position.distance_to(player.position)
+		
+		# 2. THE CHASE LOGIC
+		if distance < chase_range:
+			var direction = (player.position - position).normalized()
+			velocity = direction * speed
+			
+			if direction.x > 0:
+				$AnimatedSprite2D.flip_h = false  # Faces Right
+			elif direction.x < 0:
+				$AnimatedSprite2D.flip_h = true   # Faces Left
+		else:
+			velocity = Vector2.ZERO
+
+	# 3. APPLY MOVEMENT
+	move_and_slide()
+
+# 4. THE DAMAGE SYSTEM
+func take_damage(amount: int = 1) -> void:
+	health -= amount
+	print("Enemy hit! HP: ", health)
+	
+	# Visual Feedback: Flash white
+	modulate = Color(5, 5, 5) 
+	await get_tree().create_timer(0.1).timeout
+	modulate = Color(1, 1, 1) # Reset to normal
+	
+	if health <= 0:
+		die()
+
+func die():
+	print("Bee is gone!")
+	
+	# THE FIX: Instantly silences the buzz sound right before the node vanishes
+	audio_stream_player_2d.stop()
+	
+	queue_free()
+
+func reset_enemy():
+	global_position = start_position
+	
+	# Make sure it turns back on if the level resets
+	if not audio_stream_player_2d.playing:
+		audio_stream_player_2d.play()
+
+
+--- LOCATION: res:///scripts/boat.gd ---
+
+extends CharacterBody2D
+@export var speed=100
+@export var is_exit_boat = false # Check this for the boat at the end!
+@export var wheat_needed = 3     # How many bags the Knight needs
+@export_file("*.tscn") var next_level_path: String
+var is_moving = false
+func _physics_process(delta):
+	if is_moving:
+		# Set velocity to move right (forward)
+		velocity.x = speed
+		velocity.y= 0
+
+		var collided = move_and_slide()
+		
+		# If the boat hits land/wall, stop it
+		if is_on_wall():
+			is_moving = false
+			velocity = Vector2.ZERO
+
+func _on_area_2d_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player") or body.name == "player":
+		
+		if is_exit_boat:
+			# Check your GameManager's wheat_count
+			if GameManager.wheat_count >= wheat_needed:
+				is_moving = true
+				await get_tree().create_timer(3.0).timeout
+				GameManager.reset_wheat()
+				Transition.fade_to_scene(next_level_path)
+				print("The Knight has the wheat! Sailing away...")
+			else:
+				var missing = wheat_needed - GameManager.wheat_count
+				print("Boat won't budge. You still need ", missing, " wheat bags.")
+		else:
+			# If it's not the exit boat (like at the start), just go!
+			is_moving = true
+
+
+--- LOCATION: res:///scripts/boss.gd ---
+
+extends Node2D
+const END_CUTSCENE = preload("res://scenes/end_cutscene.tscn")
+@onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+@onready var animation_player: AnimationPlayer = $AnimationPlayer
+@onready var sprite_2d: Sprite2D = $Sprite2D
+@onready var label: Label = $Sprite2D/Label
+@onready var boss_music: AudioStreamPlayer = $BossMusic
+@onready var death_sound: AudioStreamPlayer = $DeathSound
+@onready var swing_audio: AudioStreamPlayer = $SwingAudio
+
+
+# --- CONFIGURABLE STATS ---
+@export var max_health: int = 30
+@export var chase_speed: float = 65.0
+@export var tired_duration: float = 2.5
+@export var target_scale: Vector2 = Vector2(1, 1) 
+@export_multiline var death_dialogue: String = "NOOOO IMPOSSIBLE...."
+var current_health: int = max_health
+var player: Node2D = null
+var original_position: Vector2 = Vector2.ZERO
+var direction= 1
+# --- STATE MANAGEMENT ---
+enum BossState { INACTIVE, INTRO_APPEAR, INTRO_WAITING, INTRO_ROAR, FIGHT_LOOP, DYING }
+var current_state: BossState = BossState.INACTIVE
+
+var is_invulnerable: bool = true  
+var can_move: bool = false        
+
+func _ready() -> void:
+	current_health = max_health
+	player = get_tree().get_first_node_in_group("player")
+	
+	# Save his exact starting position so he can teleport back on reset
+	original_position = global_position
+	
+	# Remain dormant until the entry trigger is crossed
+	visible = false
+	set_process(false)
+
+func _process(delta: float) -> void:
+	if current_state == BossState.DYING:
+		return
+
+	if player and current_state != BossState.INACTIVE:
+		animated_sprite_2d.flip_h = player.global_position.x < global_position.x
+
+	if can_move and player:
+		var target_x = player.global_position.x
+		global_position.x = move_toward(global_position.x, target_x, chase_speed * delta)
+
+# --- RESPAWN / RESET FUNCTION ---
+# Call this function from your global game manager or checkpoint system when the player dies!
+func reset_boss() -> void:
+	print("GLOBAL SYSTEM: Resetting boss completely...")
+	boss_music.stop()
+	current_state = BossState.INACTIVE
+	current_health = max_health
+	is_invulnerable = true
+	can_move = false
+	visible = false
+	global_position = original_position
+	sprite_2d.visible = false
+	sprite_2d.scale = Vector2.ZERO
+	label.visible_ratio = 0.0
+	
+	# Hard stop all active logic streams
+	animation_player.stop()
+	animated_sprite_2d.stop()
+	
+	# Toggle monitoring off/on to instantly flush out old collision data
+	$TriggerArea.set_deferred("monitoring", false)
+	$ProximityArea.set_deferred("monitoring", false)
+	$TriggerArea.set_deferred("monitoring", true)
+	$ProximityArea.set_deferred("monitoring", true)
+	
+	set_process(false)
+
+# --- TRIGGER AREAS ---
+func _on_trigger_area_body_entered(body: Node2D) -> void:
+	if current_state == BossState.INACTIVE and (body.is_in_group("player") or body.name == "player"):
+		current_state = BossState.INTRO_APPEAR
+		visible = true
+		set_process(true)
+		sprite_2d.visible = false
+		sprite_2d.scale = Vector2.ZERO
+		
+		animated_sprite_2d.play("SummonAppear")
+		await animated_sprite_2d.animation_finished
+		
+		current_state = BossState.INTRO_WAITING
+		animated_sprite_2d.play("SummonIdle")
+
+func _on_proximity_area_body_entered(body: Node2D) -> void:
+	if current_state == BossState.INTRO_WAITING and (body.is_in_group("player") or body.name == "player"):
+		current_state = BossState.INTRO_ROAR
+		
+		animated_sprite_2d.play("Summon")
+		boss_music.play()
+		await animated_sprite_2d.animation_finished
+		
+		current_state = BossState.FIGHT_LOOP
+		run_combat_routine()
+
+# --- COMBAT LOOP ---
+func run_combat_routine() -> void:
+	while current_state == BossState.FIGHT_LOOP:
+		is_invulnerable = true
+		can_move = true
+		
+		# 3 Attacks
+		for i in range(3):
+			if current_state != BossState.FIGHT_LOOP: return
+			animation_player.play("boss_attack")
+			swing_audio.play()
+			await animation_player.animation_finished
+			
+		# Spike Skill
+		can_move = false
+		if current_state != BossState.FIGHT_LOOP: return
+		animation_player.play("skill")
+		await animation_player.animation_finished
+		
+		# Tired State
+		if current_state != BossState.FIGHT_LOOP: return
+		is_invulnerable = false          
+		animated_sprite_2d.play("idle")  
+		
+		await get_tree().create_timer(tired_duration).timeout
+
+# --- DAMAGE INPUT (Area2D Bridge) ---
+func _on_boss_hitbox_area_entered(area: Area2D) -> void:
+	# This checks if the area hitting the boss belongs to the player's weapon
+	if area.is_in_group("player_attack") or "sword" in area.name.to_lower():
+		take_damage(1)
+
+func take_damage(amount: int = 1) -> void:
+	if current_state == BossState.DYING: return
+	
+	if is_invulnerable:
+		print("REAPER IMMUNE!")
+		return
+		
+	current_health -= amount
+	print("REAPER HP: ", current_health)
+	
+	if current_health <= 0:
+		trigger_death_sequence()
+
+# --- DEATH ---
+func trigger_death_sequence() -> void:
+	current_state = BossState.DYING
+	can_move = false
+	is_invulnerable = true
+	
+	animation_player.stop()
+	print("THE REAPER HAS BEEN SLAIN! Beginning final monologue...")
+	
+	# 1. SETUP THE TEXT FIRST WHILE INVISIBLE
+	sprite_2d.scale = Vector2.ZERO       # Start tiny
+	label.visible_ratio = 0.0            # Hide letters completely
+	label.text = death_dialogue          # Apply text string
+	
+	# 2. NOW TURN ON VISIBILITY
+	sprite_2d.visible = true 
+	death_sound.play()            
+	
+	# 3. THE BOUNCE POP UP TWEEN
+	var tween = create_tween().set_parallel(false)
+	tween.tween_property(sprite_2d, "scale", target_scale, 0.5)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	# 4. TYPEWRITER EFFECT (Fills letters in over 2 seconds)
+	tween.tween_property(label, "visible_ratio", 1.0, 2.0)
+	
+	# 5. THE READING WINDOW
+	await get_tree().create_timer(4.0).timeout
+	
+	# 6. THE SCALE DOWN DISAPPEAR
+	var fade_tween = create_tween()
+	fade_tween.tween_property(sprite_2d, "scale", Vector2.ZERO, 0.3)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	
+	await fade_tween.finished
+	sprite_2d.visible = false
+	
+	# 7. PHYSICAL REAPER DEATH ANIMATION
+	animated_sprite_2d.play("death")
+	await animated_sprite_2d.animation_finished
+	# Instance our cutscene overlay scene
+	var cutscene_instance = END_CUTSCENE.instantiate()
+	
+	# Add it directly to the main game window root so it floats above the world map
+	get_tree().root.add_child(cutscene_instance)
+	
+	queue_free()
+
+
+--- LOCATION: res:///scripts/boss_hitbox.gd ---
+
+extends Area2D
+@onready var timer: Timer = $Timer
+@export var is_abyss: bool = false
+
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		if is_abyss:
+			body.die()
+		else:
+			body.take_damage()
+	else:
+		# If it hits anything else (like the floor), just ignore it
+		return
+
+
+--- LOCATION: res:///scripts/cactus_enemey.gd ---
+
+extends CharacterBody2D
+@onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+
+@export var speed: float = 60.0
+@export var health: int = 2
+@export var chase_range: float = 160.0
+
+# 1. Get the gravity setting from your project settings
+var gravity: int = ProjectSettings.get_setting("physics/2d/default_gravity")
+var start_position: Vector2
+var player: Node2D = null
+
+func _ready() -> void:
+	start_position = global_position
+	player = get_tree().get_first_node_in_group("player")
+
+func _physics_process(delta: float) -> void:
+	# 2. ALWAYS apply gravity every frame
+	if not is_on_floor():
+		velocity.y += gravity * delta
+
+	if player:
+		var distance = position.distance_to(player.position)
+		
+		if distance < chase_range:
+			var direction = (player.position - position).normalized()
+			
+			# 3. ONLY change X velocity so we don't interfere with gravity
+			velocity.x = direction.x * speed
+			
+			animated_sprite_2d.play("run")
+			
+			if direction.x > 0:
+				$AnimatedSprite2D.flip_h = false
+			elif direction.x < 0:
+				$AnimatedSprite2D.flip_h = true
+		else:
+			# Stop horizontal movement, but let gravity keep working
+			velocity.x = move_toward(velocity.x, 0, speed)
+			# You might want an "idle" animation here
+	
+	# 4. Apply the movement
+	move_and_slide()
+
+func take_damage(amount: int = 1) -> void:
+	health -= amount
+	print("Enemy hit! HP: ", health)
+	
+	# Visual Feedback: Flash white so the player knows it worked
+	modulate = Color(5, 5, 5) 
+	await get_tree().create_timer(0.1).timeout
+	modulate = Color(1, 1, 1) # Reset to normal
+	
+	if health <= 0:
+		die()
+
+func die():
+	queue_free()
+
+func reset_enemy():
+	global_position = start_position
+	velocity = Vector2.ZERO # Stop them from sliding when they reset
+
+
+--- LOCATION: res:///scripts/checkpoint.gd ---
+
+extends Area2D
+@onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+var is_activated = false
+
+func _ready():
+	animated_sprite_2d.play("idle")
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player") and not is_activated:
+		activate_checkpoint()
+
+func activate_checkpoint():
+	is_activated = true
+	# Save this flag's position to the GameManager
+	GameManager.respawn_point = global_position
+	
+	# Start the blowing animation!
+	animated_sprite_2d.play("blowing")
+	print("Checkpoint reached! Knight will respawn here.")
+
+
+--- LOCATION: res:///scripts/code_exporter.gd ---
+
+extends Node
+
+func _ready():
+	var output_path = "res://all_my_game_code.txt"
+	var file = FileAccess.open(output_path, FileAccess.WRITE)
+	
+	if file:
+		# Start the deep search from the root folder
+		search_and_save("res://", file)
+		file.close() # Important: This "locks in" the data
+		print("FINISHED! Every script found has been saved.")
+	else:
+		print("ERROR: Could not create the file.")
+
+func search_and_save(path, output_file):
+	var dir = DirAccess.open(path)
+	if dir:
+		dir.list_dir_begin()
+		var item_name = dir.get_next()
+		
+		while item_name != "":
+			# Ignore hidden Godot system folders
+			if item_name == "." or item_name == ".." or item_name == ".godot":
+				item_name = dir.get_next()
+				continue
+				
+			var full_path = path + "/" + item_name
+			if dir.current_is_dir():
+				# If it's a folder, look inside it!
+				search_and_save(full_path, output_file)
+			else:
+				# If it's a script file, save it!
+				if item_name.ends_with(".gd"):
+					var f = FileAccess.open(full_path, FileAccess.READ)
+					if f:
+						output_file.store_string("\n\n--- LOCATION: " + full_path + " ---\n\n")
+						output_file.store_string(f.get_as_text())
+						print("Saved: " + item_name)
+			
+			item_name = dir.get_next()
+
+
+--- LOCATION: res:///scripts/end_cutscene.gd ---
+
+extends CanvasLayer
+
+@onready var color_rect: ColorRect = $ColorRect
+@onready var label: Label = $Label
+@onready var audio_stream_player: AudioStreamPlayer = $AudioStreamPlayer
+
+func _ready() -> void:
+	# Start everything completely invisible so it doesn't instantly block the screen
+	color_rect.color.a = 0.0
+	label.modulate.a = 0.0
+	label.text = ""
+	
+	# Start the cutscene sequence automatically when this node is spawned
+	_play_victory_cinematic()
+
+func _play_victory_cinematic() -> void:
+	print("CINEMATIC: Playing final victory sequence...")
+	audio_stream_player.play()
+	
+	# 1. FADE GAME TO BLACK (Takes 2 seconds)
+	var fade_black = create_tween()
+	fade_black.tween_property(color_rect, "color:a", 1.0, 2.0)
+	await fade_black.finished
+	
+	# 2. SHOW "FRIEND AVENGED"
+	label.text = "FRIEND AVENGED"
+	var show_text1 = create_tween()
+	show_text1.tween_property(label, "modulate:a", 1.0, 1.0) # Fade text in (1 sec)
+	await show_text1.finished
+	
+	await get_tree().create_timer(2.5).timeout # Leave it on screen for 2.5 seconds
+	
+	var hide_text1 = create_tween()
+	hide_text1.tween_property(label, "modulate:a", 0.0, 1.0) # Fade text out (1 sec)
+	await hide_text1.finished
+	
+	# 3. SHOW "THE END"
+	label.text = "THE END"
+	var show_text2 = create_tween()
+	show_text2.tween_property(label, "modulate:a", 1.0, 1.0) # Fade text in (1 sec)
+	await show_text2.finished
+	
+	await get_tree().create_timer(3.5).timeout # Leave "THE END" on screen for 3.5 seconds
+	
+	# 4. RETURN TO MAIN MENU CLEANLY
+	print("CINEMATIC: Sequence finished. Returning to Main Menu.")
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	queue_free()
+
+
+--- LOCATION: res:///scripts/game_manager.gd ---
+
+extends Node
+
+var wheat_count = 0
+var collected_wheatbags = []
+var respawn_point: Vector2 = Vector2.ZERO
+
+signal wheat_updated(new_amount)
+func reset_wheat():
+	wheat_count = 0
+	collected_wheatbags.clear() # Clears the list of IDs so Level 2 bags work
+	wheat_updated.emit(wheat_count)
+	print("GameManager: Wheat reset for new level.")
+
+func add_wheat(bag_id: String):
+	# Only add wheat if this bag hasn't been collected before
+	if not collected_wheatbags.has(bag_id):
+		wheat_count += 1
+		collected_wheatbags.append(bag_id) # Save this bag's ID
+		wheat_updated.emit(wheat_count)
+		print("Wheat collected! Total: ", wheat_count)
+
+
+--- LOCATION: res:///scripts/good_mushroom.gd ---
+
+extends Node2D
+@onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+
+
+func _on_trigger_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player") or body.name == "player":
+		print("Mushroom sees the Knight! Sending love.")
+		animated_sprite_2d.play("love")
+
+
+func _on_trigger_body_exited(body: Node2D) -> void:
+	if body.is_in_group("player") or body.name == "player":
+		print("Knight left. Back to idle.")
+		# Smoothly go back to idling when the player walks away
+		animated_sprite_2d.play("idle")
+
+
+--- LOCATION: res:///scripts/hud.gd ---
+
+extends CanvasLayer
+
+@onready var wheat_count_label: Label = $HBoxContainer/WheatCountLabel
+
+func _ready() -> void:
+	# 1. Safety Check: Make sure the label was found
+	if wheat_count_label == null:
+		print("HUD ERROR: Could not find the WheatCountLabel node!")
+		return
+
+	# 2. Set the starting text (convert the number to a String)
+	wheat_count_label.text = str(GameManager.wheat_count)
+	
+	# 3. Connect to the signal in your Global GameManager
+	# This ensures the HUD updates automatically every time a wheatbag is picked up
+	GameManager.wheat_updated.connect(_on_wheat_updated)
+
+func _on_wheat_updated(new_amount: int) -> void:
+	# This function runs every time the GameManager emits the 'wheat_updated' signal
+	wheat_count_label.text = str(new_amount)
+
+
+--- LOCATION: res:///scripts/huddeath.gd ---
+
+extends CanvasLayer
+@onready var death_screen: ColorRect = %DeathScreen
+func _ready():
+	# Start hidden
+	visible = false
+	death_screen.modulate.a = 0.0
+
+func play_fade_in():
+	visible = true
+	var tween = create_tween()
+	
+	# We use 'my_box' here so it's impossible to confuse it 
+	# with the class name 'ColorRect'
+	tween.tween_property(death_screen, "modulate:a", 1.0, 1.0)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+func hide_screen():
+	visible = false
+	death_screen.modulate.a = 0.0
+
+
+--- LOCATION: res:///scripts/hudheart.gd ---
+
+extends CanvasLayer
+
+@onready var hearts = [
+	$HBoxContainer/Heart1, 
+	$HBoxContainer/Heart2, 
+	$HBoxContainer/Heart3
+]
+
+func _ready():
+	# Find the player and connect to their signal
+	var player = get_tree().get_first_node_in_group("player")
+	if player:
+		player.health_changed.connect(_on_player_health_changed)
+		# Initialize the HUD with full health
+		_on_player_health_changed(player.current_health)
+
+func _on_player_health_changed(new_health: int):
+	# Loop through our hearts array
+	for i in range(hearts.size()):
+		# If the current index is less than our health, show the heart
+		if i < new_health:
+			hearts[i].visible = true
+		else:
+			hearts[i].visible = false
+
+
+--- LOCATION: res:///scripts/killzone.gd ---
+
+extends Area2D
+
+@onready var timer: Timer = $Timer
+@export var is_abyss: bool = false
+
+func _on_body_entered(body: Node2D) -> void:
+# ALWAYS check if it's the player first!
+	if body.is_in_group("player"):
+		if is_abyss:
+			body.die()
+		else:
+			body.take_damage()
+	else:
+		# If it hits anything else (like the floor), just ignore it
+		return
+
+
+--- LOCATION: res:///scripts/main_menu.gd ---
+
+extends Control
+
+@onready var start_button: Button = $ButtonContainer/StartButton
+@onready var continue_button: Button = $ButtonContainer/ContinueButton
+@onready var quit_button: Button = $ButtonContainer/QuitButton
+@onready var audio_stream_player: AudioStreamPlayer = $AudioStreamPlayer
+
+# --- SOUND EFFECTS ---
+@export var hover_sound: AudioStream
+@export var click_sound: AudioStream
+
+# --- LEVEL FILE SELECTION ---
+@export_file("*.tscn") var first_level_path: String = "res://scenes/level1.tscn"
+
+func _ready() -> void:
+	print("SYSTEM: Re-aligning menu boundaries...")
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	$TextureRect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$ButtonContainer.mouse_filter = Control.MOUSE_FILTER_PASS
+	
+	# --- BULLETPROOF CODE CONNECTIONS ---
+	start_button.pressed.connect(_code_forced_start)
+	start_button.mouse_entered.connect(_code_forced_hover)
+	
+	continue_button.pressed.connect(_code_forced_continue)
+	continue_button.mouse_entered.connect(_code_forced_hover)
+	
+	quit_button.pressed.connect(_code_forced_quit)
+	quit_button.mouse_entered.connect(_code_forced_hover)
+
+	# Check if checkpoint data exists from a previous run.
+	if GameManager.respawn_point == Vector2.ZERO:
+		continue_button.disabled = true
+	else:
+		continue_button.disabled = false
+
+func _code_forced_start() -> void:
+	if click_sound:
+		play_sfx(click_sound)
+		await audio_stream_player.finished 
+	GameManager.respawn_point = Vector2.ZERO
+	get_tree().change_scene_to_file(first_level_path)
+
+func _code_forced_continue() -> void:
+	if continue_button.disabled: return
+	if click_sound:
+		play_sfx(click_sound)
+		await audio_stream_player.finished
+	get_tree().change_scene_to_file(first_level_path)
+
+func _code_forced_quit() -> void:
+	print("SYSTEM: Quit button clicked. Closing application...")
+	if click_sound:
+		play_sfx(click_sound)
+		await audio_stream_player.finished
+	get_tree().quit()
+
+func _code_forced_hover() -> void:
+	play_sfx(hover_sound)
+
+func play_sfx(sound: AudioStream) -> void:
+	if sound:
+		audio_stream_player.stream = sound
+		audio_stream_player.play()
+
+# --- THE MANUAL LASER INTERCEPT ---
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		
+		# Check Start Button
+		if start_button.get_global_rect().has_point(event.position):
+			_code_forced_start()
+			
+		# Check Continue Button
+		elif continue_button.get_global_rect().has_point(event.position) and not continue_button.disabled:
+			_code_forced_continue()
+			
+		# Check Quit Button
+		elif quit_button.get_global_rect().has_point(event.position):
+			_code_forced_quit()
+
+
+--- LOCATION: res:///scripts/pause_menu.gd ---
+
+extends CanvasLayer
+
+@onready var control_root: Control = $Control
+@onready var resume_button: Button = $Control/VBoxContainer/ResumeButton
+@onready var main_menu_button: Button = $Control/VBoxContainer/MainMenuButton
+@onready var quit_button: Button = $Control/VBoxContainer/QuitButton
+@onready var volume_slider: HSlider = $Control/VBoxContainer/VolumeSlider
+
+# Track if the player is physically holding down the volume slider
+var is_dragging_slider: bool = false
+
+func _ready() -> void:
+	print("PAUSE SYSTEM: Initializing fail-safe layout controls...")
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	control_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	control_root.visible = false
+	
+	# Connect the audio processor function
+	volume_slider.value_changed.connect(_on_volume_slider_changed)
+
+func _input(event: InputEvent) -> void:
+	# 1. Handle Escape key toggle
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if not get_tree().paused:
+			_pause_game()
+		else:
+			_resume_game()
+		return
+
+	# If the pause screen isn't visible, completely ignore mouse actions
+	if not control_root.visible:
+		return
+
+	# 2. CRASH FIX: Mark input as handled BEFORE running functions that change scenes!
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if resume_button.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled() 
+			_resume_game()
+			return
+		elif main_menu_button.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled() 
+			_go_to_main_menu()
+			return
+		elif quit_button.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled() 
+			_quit_to_desktop()
+			return
+
+	# 3. UNBLOCKABLE SLIDER OVERRIDE: Tracks clicks and slides across the physical bar
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if volume_slider.get_global_rect().has_point(event.position):
+				is_dragging_slider = true
+				_calculate_manual_volume(event.position)
+		else:
+			is_dragging_slider = false # Stop dragging when left click is released
+
+	elif event is InputEventMouseMotion and is_dragging_slider:
+		_calculate_manual_volume(event.position)
+
+func _calculate_manual_volume(mouse_pos: Vector2) -> void:
+	var rect = volume_slider.get_global_rect()
+	var local_click_x = mouse_pos.x - rect.position.x
+	
+	# THE FIX: Changed 'width' to 'x' because size is a Vector2 coordinate!
+	var percentage = clamp(local_click_x / rect.size.x, 0.0, 1.0)
+	volume_slider.value = percentage
+
+func _pause_game() -> void:
+	get_tree().paused = true
+	control_root.visible = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+func _resume_game() -> void:
+	get_tree().paused = false
+	control_root.visible = false
+
+func _go_to_main_menu() -> void:
+	get_tree().paused = false 
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+func _quit_to_desktop() -> void:
+	get_tree().quit()
+
+func _on_volume_slider_changed(value: float) -> void:
+	var master_bus_index = AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_volume_db(master_bus_index, linear_to_db(value))
+	
+	if value == 0:
+		AudioServer.set_bus_mute(master_bus_index, true)
+	else:
+		AudioServer.set_bus_mute(master_bus_index, false)
+
+
+--- LOCATION: res:///scripts/platform.gd ---
+
+extends CharacterBody2D
+
+@export var speed = 60.0
+var direction = 1 # 1 is Right, -1 is Left
+
+@onready var raycastright = $raycastright
+@onready var raycastleft = $raycastleft
+
+func _physics_process(_delta: float) -> void:
+	# 1. Apply movement
+	velocity.x = speed * direction
+	
+	# 2. Logic: If moving Right and hit something, go Left
+	if direction == 1 and raycastright.is_colliding():
+		direction = -1
+		
+	# 3. Logic: If moving Left and hit something, go Right
+	elif direction == -1 and raycastleft.is_colliding():
+		direction = 1
+	
+	# 4. Standard Physics Movement
+	move_and_slide()
+
+
+--- LOCATION: res:///scripts/player.gd ---
+
+extends CharacterBody2D
+@onready var jump_sound: AudioStreamPlayer = $JumpSound
+@onready var swing_sound: AudioStreamPlayer = $SwingSound
+@onready var death_sound: AudioStreamPlayer = $DeathSound
+@onready var damaged_sound: AudioStreamPlayer = $DamagedSound
+@onready var level_2_music: AudioStreamPlayer = $"../Level2Music"
+
+
+const SPEED = 130.0
+const JUMP_VELOCITY = -300.0
+const TRAIL_SCENE=preload("res://scenes/trail.tscn")
+signal health_changed(new_health)
+
+var max_health: int = 3
+var current_health: int = 3
+var can_take_damage: bool = true
+#  a timer variable to control how many particles spawn
+var trail_timer = 0.0
+const TRAIL_DELAY = 0.15 # Spawn dust every 0.15 seconds
+
+# 1. State Logic Requirement: Track if the player is dead 
+var is_dead = false 
+
+@onready var animated_sprite = $AnimatedSprite2D
+
+func _ready() -> void:
+	# --- CHECKPOINT SPAWN OVERRIDE ---
+	# This runs exactly ONCE the moment the level loads up!
+	if GameManager.respawn_point != Vector2.ZERO:
+		print("PLAYER SYSTEM: Checkpoint detected! Teleporting to: ", GameManager.respawn_point)
+		global_position = GameManager.respawn_point
+	else:
+		print("PLAYER SYSTEM: No checkpoint found. Spawning at default level position.")
+
+func _physics_process(delta: float) -> void:
+	
+	# 2. If dead, stop all logic (No movement, no gravity)
+	if is_dead:
+		return
+
+	# Add the gravity (Standard Godot 4.x method)
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+
+	# Handle jump
+	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+		jump_sound.play()
+		velocity.y = JUMP_VELOCITY
+
+	# Get input direction
+	var direction := Input.get_axis("ui_left", "ui_right")
+	
+	if is_on_floor() and direction != 0:
+		trail_timer += delta
+		if trail_timer >= TRAIL_DELAY:
+			spawn_trail()
+			trail_timer = 0
+	else:
+				trail_timer = 0
+	
+	# 3. Animation Feedback: Handle Run/Idle animations 
+	update_animations(direction)
+
+	if direction:
+		velocity.x = direction * SPEED
+	else:
+		velocity.x = move_toward(velocity.x, 0, SPEED)
+	move_and_slide()
+	
+	if Input.is_action_just_pressed("attack"):
+		# 2. Check if the animation is ALREADY playing (so you can't spam it)
+		if not $AnimationPlayer.is_playing():
+			swing_sound.play()
+			$AnimationPlayer.play("attack")
+
+	if velocity.x > 0:
+		$SwordPivot.scale.x = 1
+	elif velocity.x < 0:
+		$SwordPivot.scale.x = -1
+
+	if Input.is_action_just_pressed("attack"):
+		if not $AnimationPlayer.is_playing():
+			if not $AnimationPlayer.is_playing():
+				if velocity.x > 0:
+					$SwordPivot.scale.x = 1
+				elif velocity.x < 0:
+					$SwordPivot.scale.x = -1
+					$SwordPivot/SwingHandle/SwordAnim.frame = 0
+		$SwordPivot/SwingHandle/SwordAnim.play("swing")
+		$AnimationPlayer.play("attack")
+
+func spawn_trail():
+	var trail = TRAIL_SCENE.instantiate()
+	# Add it to the level, not the player, so it stays on the ground
+	get_parent().add_child(trail)
+	
+	# Position it at the Knight's feet
+	trail.global_position = global_position
+	
+	# Move the dust slightly behind the Knight
+	if animated_sprite.flip_h:
+		trail.global_position.x += 8
+	else:
+		trail.global_position.x -= 8
+	
+func update_animations(direction):
+	# Safety check: prevents error if node isn't found
+	if not animated_sprite: return 
+	
+	if is_on_floor():
+		if direction == 0:
+			animated_sprite.play("idle")
+		else:
+			animated_sprite.play("run")
+			animated_sprite.flip_h = (direction < 0)
+	else:
+		animated_sprite.play("jump")
+func take_damage():
+	# If already dead or in i-frames, ignore damage
+	if is_dead or not can_take_damage:
+		return
+		
+	current_health -= 1
+	health_changed.emit(current_health) # Tell the HUD to update
+	
+	if current_health <= 0:
+		die()
+	else:
+		trigger_iframes()
+
+func trigger_iframes():
+	can_take_damage = false
+	# Simple visual feedback: Make the player semi-transparent
+	damaged_sound.play()
+	modulate.a = 0.5 
+	
+	# Wait 1 second before being able to take damage again
+	await get_tree().create_timer(1.0).timeout
+	
+	modulate.a = 1.0
+	can_take_damage = true
+	
+func die():
+	if is_dead: return
+	is_dead = true
+	print("DEBUG: die() function started!") # Check 1
+	var death_ui = get_tree().get_first_node_in_group("death_screen")
+	if death_ui:
+		print("DEBUG: Found the Death Screen node!") # Check 2
+		death_ui.play_fade_in()
+	else:
+		# If you see this, the Group name is wrong or the node isn't in the level
+		print("DEBUG: Could NOT find a node in group 'death_screen'!")
+	
+	# 1. Start the drama!
+	Engine.time_scale = 0.5 
+	print("The Knight has fallen!")
+	
+	
+	# Update HUD to zero hearts visually
+	current_health = 0
+	health_changed.emit(current_health)
+	death_sound.play()
+	animated_sprite.play("die") 
+	
+	# 2. Wait for the animation and a small delay
+	await animated_sprite.animation_finished
+	await get_tree().create_timer(1.0).timeout
+	
+	# 3. Check for respawn
+	if GameManager.respawn_point != Vector2.ZERO:
+		respawn_knight()
+	else:
+		# Reset time_scale before reloading, or the menu/next level will be slow!
+		Engine.time_scale = 1.0
+		get_tree().reload_current_scene()
+
+func respawn_knight():
+	
+	var death_ui = get_tree().get_first_node_in_group("death_screen")
+	if death_ui:
+		death_ui.hide_screen()
+	# 4. ALWAYS reset time_scale here
+	Engine.time_scale = 1.0
+	
+	velocity = Vector2.ZERO
+	is_dead = false
+	current_health = max_health
+	health_changed.emit(current_health)
+	
+	can_take_damage = true
+	modulate.a = 1.0
+	
+	get_tree().call_group("enemies", "reset_enemy")
+	get_tree().call_group("traps", "reset_trap")
+	get_tree().call_group("boss", "reset_boss")
+	
+	global_position = GameManager.respawn_point
+	animated_sprite.play("idle")
+	
+	
+func _on_sword_hitbox_area_entered(area: Area2D) -> void:
+	var victim = area.get_parent()
+# FIX: If the hitbox is nested inside the AnimatedSprite2D, look at the grandparent node!
+	if not victim.has_method("take_damage") and victim.get_parent() != null:
+		victim = victim.get_parent()
+	if victim.has_method("take_damage"):
+		victim.take_damage(1)
+		print("Hit confirmed on: ", victim.name)
+
+
+--- LOCATION: res:///scripts/scythe_hitbox.gd ---
+
+extends Area2D
+@onready var timer: Timer = $Timer
+@export var is_abyss: bool = false
+
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		if is_abyss:
+			body.die()
+		else:
+			body.take_damage()
+	else:
+		# If it hits anything else (like the floor), just ignore it
+		return
+
+
+--- LOCATION: res:///scripts/sign.gd ---
+
+extends Area2D
+
+@export_multiline var sign_message: String = "Hello, Knight!"
+# We scale the Marker, NOT the label
+@onready var label_container: Marker2D = $labelCONTAINER
+@onready var label: Label = $labelCONTAINER/Label
+
+
+func _ready() -> void:
+	label.text = sign_message
+	label_container.scale = Vector2.ZERO 
+	label_container.visible = false
+	
+	
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		label_container.visible = true
+		var tween = create_tween()
+		# Change 0.5 to whatever size looks good to you!
+		var target_size = Vector2(0.8, 0.8) 
+		tween.tween_property(label_container, "scale", target_size, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _on_body_exited(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		var tween = create_tween()
+		tween.tween_property(label_container, "scale", Vector2.ZERO, 0.2)
+		await tween.finished
+		label_container.visible = false
+
+
+--- LOCATION: res:///scripts/skill_hitbox.gd ---
+
+extends Area2D
+@onready var timer: Timer = $Timer
+@export var is_abyss: bool = false
+
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player"):
+		if is_abyss:
+			body.die()
+		else:
+			body.take_damage()
+	else:
+		# If it hits anything else (like the floor), just ignore it
+		return
+
+
+--- LOCATION: res:///scripts/slime.gd ---
+
+extends Node2D
+const SPEED= 60
+var direction= 1
+@export var health: int= 2
+@onready var raycastright: RayCast2D = $raycastright
+@onready var raycastleft: RayCast2D = $raycastleft
+@onready var animatedsprite: AnimatedSprite2D = $AnimatedSprite2D
+
+func take_damage(amount: int = 1) -> void:
+	health -= amount
+	print("Enemy hit! HP: ", health)
+	
+	# Visual Feedback: Flash white so the player knows it worked
+	modulate = Color(5, 5, 5) 
+	await get_tree().create_timer(0.1).timeout
+	modulate = Color(1, 1, 1) # Reset to normal
+	
+	if health <= 0:
+		die()
+
+func die():
+	# You can play a "Death" animation here later!
+	queue_free() # Removes the enemy from the game
+
+func _process(delta: float) -> void:
+	if raycastright.is_colliding():
+		direction= -1
+		animatedsprite.flip_h= true
+	if raycastleft.is_colliding():
+		direction= 1
+		animatedsprite.flip_h= false
+	
+	position.x +=direction*SPEED * delta 
+
+
+--- LOCATION: res:///scripts/trail.gd ---
+
+extends AnimatedSprite2D
+
+func _ready() -> void:
+	play("trail")
+	await animation_finished
+	queue_free() # Deletes the dust so it doesn't lag the game
+
+
+--- LOCATION: res:///scripts/transition.gd ---
+
+extends CanvasLayer
+
+@onready var rect = $ColorRect
+
+func _ready():
+	# Make sure it's invisible when the game starts
+	rect.modulate.a = 0.0
+
+func fade_to_scene(target_scene: String):
+	# 1. FADE OUT (Stay in Level 1)
+	var tween = create_tween()
+	# Set the transition to "Ease In Out" so it looks smoother
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.tween_property(rect, "modulate:a", 1.0, 0.6)
+	
+	# Wait for the black screen to fully cover Level 1
+	await tween.finished
+	
+	# 2. SWITCH SCENE (While the screen is black)
+	get_tree().change_scene_to_file(target_scene)
+	
+	# Small delay to let Level 2 load quietly behind the black curtain
+	await get_tree().create_timer(0.2).timeout
+	
+	# 3. FADE IN (Now in Level 2)
+	var tween_in = create_tween()
+	tween_in.tween_property(rect, "modulate:a", 0.0, 0.6)
+
+
+--- LOCATION: res:///scripts/trap.gd ---
+
+extends Node2D
+
+@onready var bear: AnimatedSprite2D = $bear
+var ammo = preload("res://scenes/arrow.tscn")
+var is_popped_up = false # Our memory variable
+var can_fire = true
+
+func _on_trigger_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player") and can_fire:
+		fire_logic()
+func fire_logic():
+	can_fire = false
+	
+	if not is_popped_up:
+		# FIRST TIME: Play the animation to rise from the ground
+		bear.play("shoot")
+		is_popped_up = true
+		# Wait for the bear to finish rising before shooting the first arrow
+		await get_tree().create_timer(0.4).timeout 
+	else:
+		# EVERY OTHER TIME: Don't play animation, just stay on the last frame
+		# (The bear is already up, so we just shoot)
+		pass 
+
+	spawn_arrow()
+	
+	# Cooldown: Wait 1.5 seconds so it doesn't shoot 1000 arrows at once
+	await get_tree().create_timer(1.5).timeout
+	can_fire = true
+
+func spawn_arrow():
+	var a = ammo.instantiate()
+	get_tree().current_scene.add_child(a)
+	a.global_position = $Muzzle.global_position
+	
+func reset_trap():
+	is_popped_up = false
+	can_fire = true
+	$bear.play("shoot") 
+	$bear.frame = 0
+	$bear.stop()
+
+
+--- LOCATION: res:///scripts/wheatbag.gd ---
+
+extends Area2D
+@export var bag_id: String = ""
+
+# 1. Grab a reference to your new audio player node
+@onready var collect_sound: AudioStreamPlayer = $CollectSound
+
+func _ready() -> void:
+	# If the manager says this bag was already taken, disappear!
+	if GameManager.collected_wheatbags.has(bag_id):
+		queue_free()
+		
+func _on_body_entered(body: Node2D) -> void:
+	# Double-check to make sure it hasn't been added yet (prevents double-click bugs)
+	if not GameManager.collected_wheatbags.has(bag_id):
+		# 2. Tell the manager to add the point immediately
+		GameManager.add_wheat(bag_id)
+		
+		# 3. --- THE SOUND FIX TRAP ---
+		monitoring = false # Turn off hitboxes so you can't collect it again
+		visible = false    # Make the wheatbag sprite disappear visually right away
+		
+		collect_sound.play()         # Play the audio file
+		await collect_sound.finished # Pause the script execution until the sound ends
+		
+		queue_free() # Now safely vaporize the node completely from the level map
+
+
+--- LOCATION: res:///scripts/worm_trap.gd ---
+
+extends Node2D
+@onready var animation_player: AnimationPlayer = $AnimationPlayer
+@export var attack_delay: float = 2.0
+var is_triggered = false # Starts off false
+@onready var screetch_sound: AudioStreamPlayer = $ScreetchSound
+
+func _on_trigger_body_entered(body: Node2D) -> void:
+	if (body.is_in_group("player") or body.name == "player") and not is_triggered:
+		is_triggered = true # Lock it forever!
+		print("Worm triggered for the first and only time.")
+		await get_tree().create_timer(attack_delay).timeout
+		screetch_sound.play()
+		animation_player.play("attack")
+		# We don't reset is_triggered here anymore. 
+		# It stays 'true' until the level is reloaded.
+
+
+--- LOCATION: res:///scripts/worm_trap_2.gd ---
+
+extends Node2D
+@onready var animation_player: AnimationPlayer = $AnimationPlayer
+@export var attack_delay: float = 2.0
+var is_triggered = false # Starts off false
+
+
+func _on_trigger_2_body_entered(body: Node2D) -> void:
+	if (body.is_in_group("player") or body.name == "player") and not is_triggered:
+		is_triggered = true # Lock it forever!
+		print("Worm triggered for the first and only time.")
+		await get_tree().create_timer(attack_delay).timeout
+		animation_player.play("attack2")
+		# We don't reset is_triggered here anymore. 
+		# It stays 'true' until the level is reloaded.
+
+
+--- LOCATION: res:///scripts/wounded_freind.gd ---
+
+extends Area2D
+@onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+@onready var sprite_2d: Sprite2D = $Sprite2D
+@onready var label: Label = $Sprite2D/Label
+
+# --- DIALOGUE AUDIO REFERENCE ---
+@onready var dialogue_sound: AudioStreamPlayer2D = $DialogueSound
+
+
+var target_scale: Vector2
+var interaction_happened = false
+
+func _ready() -> void:
+	target_scale = sprite_2d.scale
+	sprite_2d.visible = false
+	sprite_2d.scale = Vector2.ZERO
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group("player") and not interaction_happened:
+		start_final_moment()
+		
+func start_final_moment() -> void:
+	interaction_happened = true
+	
+	# 1. SETUP: Prepare for the effects
+	sprite_2d.scale = Vector2.ZERO      
+	label.visible_ratio = 0.0        
+	label.text = "The Reaper was here..... \nhe killed everyone...\nplease avange us.... freind."
+	sprite_2d.visible = true           
+	
+	# 2. THE POP: Make the box grow
+	var tween = create_tween().set_parallel(false)
+	tween.tween_property(sprite_2d, "scale", target_scale, 0.5)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	# Start the voice clip playing
+	dialogue_sound.play()
+	
+	# 3. THE TYPEWRITER: Write the text letter-by-letter (Takes 2.0 seconds)
+	tween.tween_property(label, "visible_ratio", 1.0, 2.0)
+	
+	# --- THE FIX ---
+	# This injects a command directly into the timeline. The split-second 
+	# the 2-second typewriter property finishes, it calls stop() on your audio!
+	tween.tween_callback(dialogue_sound.stop)
+	
+	# 4. WAIT: Let the player read the finished text
+	await get_tree().create_timer(5.0).timeout
+	
+	# 5. THE FADE OUT: Make the box pop back down before he dies
+	var fade_tween = create_tween()
+	fade_tween.tween_property(sprite_2d, "scale", Vector2.ZERO, 0.3)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	
+	await fade_tween.finished
+	sprite_2d.visible = false
+	
+	# 6. DEATH: The final breath
+	animated_sprite_2d.play("death")
+
+
+--- LOCATION: res:///worm_trap.gd ---
+
+extends Node2D

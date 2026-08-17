@@ -1,0 +1,124 @@
+[gd_scene format=3 uid="uid://crevhh4vf0npv"]
+
+[ext_resource type="Script" uid="uid://3mrh04iq4mvl" path="res://scripts/worm_trap_2.gd" id="1_4itmx"]
+[ext_resource type="Texture2D" uid="uid://cy6sm4n5nopbq" path="res://assets/sprites/Sandworm trap - Level 1.png" id="1_alfe2"]
+[ext_resource type="PackedScene" uid="uid://buad6ct0cyqnu" path="res://scenes/killzone.tscn" id="2_4itmx"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_o4h82"]
+size = Vector2(35, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_disdu"]
+
+[sub_resource type="Animation" id="Animation_6cfn3"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("WormBody/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("WormBody/killzone/CollisionShape2D:disabled")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("WormBody/killzone/CollisionShape2D:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 5)]
+}
+
+[sub_resource type="Animation" id="Animation_34box"]
+resource_name = "attack2"
+length = 0.9
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("WormBody/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [3, 4, 5, 6, 7, 8, 9, 10, 0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("WormBody/killzone/CollisionShape2D:disabled")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("WormBody/killzone/CollisionShape2D:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.1, 0.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(1, 5), Vector2(0, -5)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_8owfk"]
+_data = {
+&"RESET": SubResource("Animation_6cfn3"),
+&"attack2": SubResource("Animation_34box")
+}
+
+[node name="WormTrap2" type="Node2D" unique_id=713241066]
+z_index = 13
+script = ExtResource("1_4itmx")
+
+[node name="Trigger2" type="Area2D" parent="." unique_id=570865957]
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Trigger2" unique_id=390970691]
+position = Vector2(-0.5, 11)
+shape = SubResource("RectangleShape2D_o4h82")
+
+[node name="WormBody" type="Node2D" parent="." unique_id=908550687]
+
+[node name="Sprite2D" type="Sprite2D" parent="WormBody" unique_id=1655013182]
+texture = ExtResource("1_alfe2")
+hframes = 11
+
+[node name="killzone" parent="WormBody" unique_id=1068154488 instance=ExtResource("2_4itmx")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WormBody/killzone" unique_id=897764283]
+position = Vector2(1, 5)
+shape = SubResource("RectangleShape2D_disdu")
+disabled = true
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1432927865]
+libraries/ = SubResource("AnimationLibrary_8owfk")
+
+[connection signal="body_entered" from="Trigger2" to="." method="_on_trigger_2_body_entered"]

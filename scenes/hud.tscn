@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://d3f58oj055ogf"]
+
+[ext_resource type="Texture2D" uid="uid://c0225sgchqhpx" path="res://assets/sprites/SpriteSheet_TravellersPouch_BigWander(16x16).png" id="1_ahhtf"]
+[ext_resource type="Script" uid="uid://egs7a08m2tvf" path="res://scripts/hud.gd" id="1_oo0fn"]
+[ext_resource type="FontFile" uid="uid://db36tcoo4suot" path="res://assets/fonts/PixelOperator8-Bold.ttf" id="3_5ysmq"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oo0fn"]
+atlas = ExtResource("1_ahhtf")
+region = Rect2(0, 48, 16, 16)
+
+[node name="HUD" type="CanvasLayer" unique_id=1038564392]
+script = ExtResource("1_oo0fn")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=959647191]
+z_index = 15
+offset_right = 40.0
+offset_bottom = 40.0
+scale = Vector2(3, 3)
+alignment = 1
+
+[node name="TextureRect" type="TextureRect" parent="HBoxContainer" unique_id=1182866363]
+layout_mode = 2
+texture = SubResource("AtlasTexture_oo0fn")
+stretch_mode = 4
+
+[node name="WheatCountLabel" type="Label" parent="HBoxContainer" unique_id=82413516]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("3_5ysmq")
+text = "0"
+vertical_alignment = 1

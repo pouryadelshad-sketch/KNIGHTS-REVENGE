@@ -1,0 +1,69 @@
+[gd_scene format=3 uid="uid://bj2dvvgxsbh0e"]
+
+[ext_resource type="Script" uid="uid://bjedfq802cet4" path="res://scripts/bat.gd" id="1_48wkk"]
+[ext_resource type="Texture2D" uid="uid://xy1bvc2v4cpj" path="res://assets/sprites/Bat.png" id="1_cnldk"]
+[ext_resource type="PackedScene" uid="uid://buad6ct0cyqnu" path="res://scenes/killzone.tscn" id="2_48wkk"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ss3tx"]
+atlas = ExtResource("1_cnldk")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lv0ya"]
+atlas = ExtResource("1_cnldk")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5fn3r"]
+atlas = ExtResource("1_cnldk")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8qtcx"]
+atlas = ExtResource("1_cnldk")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_x4bhu"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ss3tx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lv0ya")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5fn3r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8qtcx")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_k0o7o"]
+size = Vector2(38, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_67y1s"]
+size = Vector2(11, 19)
+
+[node name="Bat" type="CharacterBody2D" unique_id=1170712475]
+collision_layer = 4
+script = ExtResource("1_48wkk")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=560669526]
+sprite_frames = SubResource("SpriteFrames_x4bhu")
+animation = &"idle"
+autoplay = "idle"
+frame_progress = 0.0112601435
+
+[node name="killzone" parent="." unique_id=1068154488 instance=ExtResource("2_48wkk")]
+collision_layer = 4
+collision_mask = 19
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="killzone" unique_id=1172510724]
+position = Vector2(1, -1)
+shape = SubResource("RectangleShape2D_k0o7o")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1304750670]
+position = Vector2(2.5, 2.5)
+shape = SubResource("RectangleShape2D_67y1s")

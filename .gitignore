@@ -1,0 +1,19 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+# Godot 4 cache and local imports
+.godot/
+*.translation
+
+# Exported binaries & builds
+exports/
+builds/
+*.exe
+*.pck
+*.apk
+*.wasm
+*.zip
+
+# System files
+.DS_Store
+Thumbs.db

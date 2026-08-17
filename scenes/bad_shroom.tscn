@@ -1,0 +1,140 @@
+[gd_scene format=3 uid="uid://bpenhmlacqg2t"]
+
+[ext_resource type="Script" uid="uid://bt2gds6xi5dvn" path="res://scripts/bad_shroom.gd" id="1_mds7a"]
+[ext_resource type="Texture2D" uid="uid://brw6glrx7ki0g" path="res://assets/sprites/Mushroom_Reg.png" id="2_jm5kj"]
+[ext_resource type="PackedScene" uid="uid://buad6ct0cyqnu" path="res://scenes/killzone.tscn" id="3_33ai1"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_teyrg"]
+size = Vector2(38, 37)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o2hsh"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(0, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_68302"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(32, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wrrww"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(64, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lfmae"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(96, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sncrh"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(128, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uissm"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(160, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ueerx"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(192, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7pg7o"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(224, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5xjyq"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(256, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w5fpc"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(288, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mds7a"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(0, 104, 32, 26)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jm5kj"]
+atlas = ExtResource("2_jm5kj")
+region = Rect2(32, 104, 32, 26)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_a56q0"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o2hsh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_68302")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wrrww")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lfmae")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sncrh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uissm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ueerx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7pg7o")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5xjyq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w5fpc")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mds7a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jm5kj")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 7.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f5jat"]
+size = Vector2(27, 29)
+
+[node name="BadShroom" type="Node2D" unique_id=1134535481]
+z_index = 13
+script = ExtResource("1_mds7a")
+
+[node name="Trigger" type="Area2D" parent="." unique_id=1808617638]
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Trigger" unique_id=228481432]
+position = Vector2(0, -4.5)
+shape = SubResource("RectangleShape2D_teyrg")
+
+[node name="ShroomBody" type="Node2D" parent="." unique_id=1544763171]
+
+[node name="ShroomAnimSprite" type="AnimatedSprite2D" parent="ShroomBody" unique_id=1210739596]
+unique_name_in_owner = true
+sprite_frames = SubResource("SpriteFrames_a56q0")
+animation = &"idle"
+autoplay = "idle"
+frame_progress = 0.41799918
+offset = Vector2(0, -6.625)
+
+[node name="killzone" parent="ShroomBody/ShroomAnimSprite" unique_id=1068154488 instance=ExtResource("3_33ai1")]
+
+[node name="ColisionKills" type="CollisionShape2D" parent="ShroomBody/ShroomAnimSprite/killzone" unique_id=1032188200]
+unique_name_in_owner = true
+position = Vector2(0.5, -3.5)
+shape = SubResource("RectangleShape2D_f5jat")
+
+[connection signal="body_entered" from="Trigger" to="." method="_on_trigger_body_entered"]
+[connection signal="animation_changed" from="ShroomBody/ShroomAnimSprite" to="." method="_on_shroom_anim_sprite_animation_changed"]
+[connection signal="animation_finished" from="ShroomBody/ShroomAnimSprite" to="." method="_on_shroom_anim_sprite_animation_finished"]

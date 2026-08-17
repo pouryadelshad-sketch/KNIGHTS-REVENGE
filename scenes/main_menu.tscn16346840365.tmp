@@ -1,0 +1,79 @@
+[gd_scene format=3 uid="uid://b17mp0x8s7bjs"]
+
+[ext_resource type="Texture2D" uid="uid://dchdbelef6f8t" path="res://assets/sprites/menupic.png" id="1_ekxnf"]
+[ext_resource type="Script" uid="uid://4tdan6nmx1yi" path="res://scripts/main_menu.gd" id="1_wu84c"]
+[ext_resource type="FontFile" uid="uid://db36tcoo4suot" path="res://assets/fonts/PixelOperator8-Bold.ttf" id="2_bqqt6"]
+[ext_resource type="FontFile" uid="uid://h0rlw4evooeg" path="res://assets/fonts/PixelOperator8.ttf" id="3_bqqt6"]
+[ext_resource type="AudioStream" uid="uid://btac6aeevuw76" path="res://assets/music/The_Hero’s_First_Dawn.mp3" id="5_8ln24"]
+
+[node name="MainMenu" type="Control" unique_id=1628722137]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_wu84c")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1783566069]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -7.0
+offset_right = 1593.0
+offset_bottom = 888.0
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.42, 0.42)
+mouse_filter = 2
+texture = ExtResource("1_ekxnf")
+
+[node name="GameTitle" type="Label" parent="." unique_id=1157757383]
+layout_mode = 0
+offset_left = 276.0
+offset_top = 33.0
+offset_right = 876.0
+offset_bottom = 81.0
+theme_override_colors/font_color = Color(0.8190898, 0, 0.21352386, 1)
+theme_override_fonts/font = ExtResource("3_bqqt6")
+theme_override_font_sizes/font_size = 48
+text = "KNIGHTS REVENGE"
+
+[node name="ButtonContainer" type="VBoxContainer" parent="." unique_id=611487478]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StartButton" type="Button" parent="ButtonContainer" unique_id=221842464]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_bqqt6")
+theme_override_font_sizes/font_size = 36
+text = "START"
+
+[node name="ContinueButton" type="Button" parent="ButtonContainer" unique_id=757634438]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_bqqt6")
+theme_override_font_sizes/font_size = 36
+text = "CONTINUE
+"
+
+[node name="QuitButton" type="Button" parent="ButtonContainer" unique_id=1232806354]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_bqqt6")
+theme_override_font_sizes/font_size = 36
+text = "QUIT"
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1969120926]
+stream = ExtResource("5_8ln24")
+autoplay = true
+parameters/looping = true

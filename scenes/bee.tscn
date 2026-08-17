@@ -1,0 +1,79 @@
+[gd_scene format=3 uid="uid://b4e3d8s373gol"]
+
+[ext_resource type="Script" uid="uid://qyojphnn5jn2" path="res://scripts/bee.gd" id="1_ogg2i"]
+[ext_resource type="Texture2D" uid="uid://twisfemfpyic" path="res://assets/sprites/beesPack.png" id="2_qf6nb"]
+[ext_resource type="PackedScene" uid="uid://buad6ct0cyqnu" path="res://scenes/killzone.tscn" id="3_oynbf"]
+[ext_resource type="AudioStream" uid="uid://qwdrj1riikuh" path="res://assets/sounds/freesound_community-bees-swarming-98657.mp3" id="4_qf6nb"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nkr4b"]
+atlas = ExtResource("2_qf6nb")
+region = Rect2(16, 0, 16, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kro73"]
+atlas = ExtResource("2_qf6nb")
+region = Rect2(32, 0, 16, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qe60h"]
+atlas = ExtResource("2_qf6nb")
+region = Rect2(48, 0, 16, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yiyqc"]
+atlas = ExtResource("2_qf6nb")
+region = Rect2(64, 0, 16, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ykkpv"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nkr4b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kro73")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qe60h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yiyqc")
+}],
+"loop": true,
+"name": &"default",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_011rt"]
+size = Vector2(11.025761, 19.999237)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ogg2i"]
+size = Vector2(13.547704, 11)
+
+[node name="Bee" type="CharacterBody2D" unique_id=673447813 groups=["enemies"]]
+z_index = 13
+scale = Vector2(1.415, 1.415)
+collision_layer = 4
+script = ExtResource("1_ogg2i")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1425702101]
+sprite_frames = SubResource("SpriteFrames_ykkpv")
+autoplay = "default"
+frame_progress = 0.031918027
+
+[node name="killzone" parent="." unique_id=1068154488 instance=ExtResource("3_oynbf")]
+collision_layer = 4
+collision_mask = 19
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="killzone" unique_id=668530655]
+position = Vector2(-1.0041727, 10.521853)
+rotation = 1.5620697
+shape = SubResource("RectangleShape2D_011rt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=233298385]
+z_index = 12
+position = Vector2(-1, 10.5)
+shape = SubResource("RectangleShape2D_ogg2i")
+
+[node name="BuzzSound" type="AudioStreamPlayer2D" parent="." unique_id=555152356]
+stream = ExtResource("4_qf6nb")
+volume_db = 5.0
+autoplay = true
+parameters/looping = true

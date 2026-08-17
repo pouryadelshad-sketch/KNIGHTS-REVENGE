@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bncy7pa5qcxss"
+path="res://.godot/imported/Sonic Checkpoint SFX - Bazzatron.mp3-c8be3b2824a5a1034f0928d182962bf6.mp3str"
+
+[deps]
+
+source_file="res://assets/sounds/Sonic Checkpoint SFX - Bazzatron.mp3"
+dest_files=["res://.godot/imported/Sonic Checkpoint SFX - Bazzatron.mp3-c8be3b2824a5a1034f0928d182962bf6.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

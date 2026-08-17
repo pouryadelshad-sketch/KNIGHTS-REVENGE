@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://bj64ah4y53fsy"]
+
+[ext_resource type="Script" uid="uid://nx42qe2lchyd" path="res://scripts/good_mushroom.gd" id="1_dxlw2"]
+[ext_resource type="Texture2D" uid="uid://brw6glrx7ki0g" path="res://assets/sprites/Mushroom_Reg.png" id="1_un2lh"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dxlw2"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(0, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_53qw1"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(32, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rxeke"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(64, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_65bjs"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(96, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d25od"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(192, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_61oxc"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(224, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_42r2t"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(256, 0, 32, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sdcyl"]
+atlas = ExtResource("1_un2lh")
+region = Rect2(288, 0, 32, 40)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_1nsyt"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dxlw2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_53qw1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rxeke")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_65bjs")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d25od")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_61oxc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_42r2t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sdcyl")
+}],
+"loop": true,
+"name": &"love",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nl4w2"]
+size = Vector2(46, 20)
+
+[node name="GoodMushroom" type="Node2D" unique_id=2064801120]
+z_index = 13
+script = ExtResource("1_dxlw2")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=963385708]
+sprite_frames = SubResource("SpriteFrames_1nsyt")
+animation = &"idle"
+autoplay = "idle"
+frame = 3
+frame_progress = 0.49343592
+
+[node name="Trigger" type="Area2D" parent="." unique_id=75842181]
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Trigger" unique_id=2074681851]
+position = Vector2(6, 4)
+shape = SubResource("RectangleShape2D_nl4w2")
+
+[connection signal="body_entered" from="Trigger" to="." method="_on_trigger_body_entered"]
+[connection signal="body_exited" from="Trigger" to="." method="_on_trigger_body_exited"]
